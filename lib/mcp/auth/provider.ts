@@ -28,10 +28,28 @@ import {
 const ACCESS_TOKEN_TTL = 15 * 60 * 1000; // 15 minutes
 const REFRESH_TOKEN_TTL = 30 * 24 * 60 * 60 * 1000; // 30 days
 const AUTH_CODE_TTL = 10 * 60 * 1000; // 10 minutes
+// A client that retries or races a refresh (the Cloudflare MCP portal did, 57 ms
+// apart) presents the just-rotated token again. Within this window, and only while
+// the family still has a live successor, that reuse mints a new pair instead of
+// revoking the family. Later reuse is still treated as replay.
+export const REFRESH_REUSE_GRACE_MS = 30 * 1000;
 const CLIENT_SECRET_HASH_PREFIX = 'bcrypt$';
 const CLIENT_SECRET_BCRYPT_ROUNDS = 12;
 
 type OAuthTokenStore = Pick<Prisma.TransactionClient, 'oAuthAccessToken' | 'oAuthRefreshToken'>;
+
+async function isGracefulReuse(
+  store: OAuthTokenStore,
+  token: { consumedAt: Date | null; familyId: string }
+): Promise<boolean> {
+  if (!token.consumedAt) return false;
+  if (Date.now() - token.consumedAt.getTime() > REFRESH_REUSE_GRACE_MS) return false;
+  // A revoked family has no unconsumed member, so grace cannot revive it.
+  const liveSuccessors = await store.oAuthRefreshToken.count({
+    where: { familyId: token.familyId, consumedAt: null, expiresAt: { gt: new Date() } },
+  });
+  return liveSuccessors > 0;
+}
 
 /** Store confidential-client secrets with a deliberately expensive password hash. */
 export async function hashClientSecret(secret: string): Promise<string> {
@@ -341,7 +359,16 @@ export async function rotateRefreshToken(
       return null;
     }
     if (refreshToken.clientId !== clientId || refreshToken.userId !== userId) return null;
+    // Stored value is the code_challenge, presented value is the verifier.
+    const pkceValid =
+      !pkceCodeVerifier ||
+      !refreshToken.pkceCodeVerifier ||
+      verifyPKCE(refreshToken.pkceCodeVerifier, pkceCodeVerifier);
+
     if (refreshToken.consumedAt) {
+      if (pkceValid && (await isGracefulReuse(transaction, refreshToken))) {
+        return mintPair(transaction, clientId, userId, scope, refreshToken);
+      }
       // Token was already consumed — replay detected. Revoke the entire family
       // in the same transaction so no successor can remain usable.
       await transaction.oAuthRefreshToken.updateMany({
@@ -351,22 +378,24 @@ export async function rotateRefreshToken(
       return null;
     }
 
-    // Check PKCE verifier: stored value is the code_challenge, presented value is the verifier.
-    if (pkceCodeVerifier && refreshToken.pkceCodeVerifier) {
-      const valid = verifyPKCE(refreshToken.pkceCodeVerifier, pkceCodeVerifier);
-      if (!valid) return null;
-    }
+    if (!pkceValid) return null;
 
     // Mark and mint inside one transaction. Concurrent requests may both read
-    // the unconsumed row, but the conditional update serializes the winner. If
-    // a loser detects that race, its family revocation runs in this transaction
-    // after the winner commits, revoking the newly minted successor too.
+    // the unconsumed row, but the conditional update serializes the winner. A
+    // loser outside the reuse grace revokes the family in this transaction after
+    // the winner commits, revoking the newly minted successor too.
     const consumed = await transaction.oAuthRefreshToken.updateMany({
       where: { tokenHash, consumedAt: null },
       data: { consumedAt: new Date() },
     });
 
     if (consumed.count !== 1) {
+      // A concurrent request rotated this token first; its successor is committed
+      // once our conditional update returns, so re-read to apply the reuse grace.
+      const winner = await transaction.oAuthRefreshToken.findUnique({ where: { tokenHash } });
+      if (winner && (await isGracefulReuse(transaction, winner))) {
+        return mintPair(transaction, clientId, userId, scope, refreshToken);
+      }
       await transaction.oAuthRefreshToken.updateMany({
         where: { familyId: refreshToken.familyId, consumedAt: null },
         data: { consumedAt: new Date() },
@@ -374,18 +403,27 @@ export async function rotateRefreshToken(
       return null;
     }
 
-    const newAccessToken = await createAccessToken(clientId, userId, scope, transaction);
-    const newRefreshToken = await createRefreshToken(
-      clientId,
-      userId,
-      scope,
-      refreshToken.pkceCodeVerifier ?? undefined,
-      refreshToken.familyId,
-      transaction
-    );
-
-    return { accessToken: newAccessToken, refreshToken: newRefreshToken };
+    return mintPair(transaction, clientId, userId, scope, refreshToken);
   });
+}
+
+async function mintPair(
+  store: OAuthTokenStore,
+  clientId: string,
+  userId: string,
+  scope: string,
+  predecessor: { pkceCodeVerifier: string | null; familyId: string }
+): Promise<{ accessToken: AccessToken; refreshToken: RefreshToken }> {
+  const accessToken = await createAccessToken(clientId, userId, scope, store);
+  const refreshToken = await createRefreshToken(
+    clientId,
+    userId,
+    scope,
+    predecessor.pkceCodeVerifier ?? undefined,
+    predecessor.familyId,
+    store
+  );
+  return { accessToken, refreshToken };
 }
 
 export async function validateAccessToken(
