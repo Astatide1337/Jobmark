@@ -27,9 +27,10 @@ ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 
-# Refresh the OpenSSL runtime libraries so the shipped image contains the
-# latest security fixes available for the Alpine release in the Node image.
-RUN apk upgrade --no-cache libcrypto3 libssl3
+# Apply every Alpine security fix released since the Node base image was
+# built (busybox CVE-2026-140044 blocked the release gate before upstream
+# rebuilt it), so one fixed package cannot stall a release.
+RUN apk upgrade --no-cache
 
 # The runtime starts Node directly and runs Prisma through its copied CLI.
 # npm/npx are build-time tooling and their bundled dependency tree needlessly
