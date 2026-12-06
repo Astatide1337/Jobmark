@@ -2,7 +2,10 @@ import 'server-only';
 
 import { prisma } from '@/lib/db';
 
-const DATABASE_TIMEOUT_MS = 1_000;
+// Neon's free plan suspends idle compute; the first query after a suspend waits
+// for it to resume, which regularly takes longer than one second. Give the check
+// enough time to observe a waking database instead of reporting it as down.
+export const DATABASE_TIMEOUT_MS = 5_000;
 
 /** Check the database without returning provider or connection details. */
 export async function isDatabaseReady(timeoutMs = DATABASE_TIMEOUT_MS): Promise<boolean> {
