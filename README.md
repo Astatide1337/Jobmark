@@ -78,23 +78,18 @@ docker compose up
 
 Compose expects runtime secrets through `.env`; migrations should be applied explicitly before starting production traffic.
 
-## Kubernetes delivery
+## Deployment
 
-The production and preview deployments use the GitOps repository rather than
-Vercel:
+Production runs on Vercel at `https://jobmark.astatide.com`; pushes to `main`
+deploy production and other branches get preview deployments. `vercel.json`
+runs `prisma migrate deploy` over `DIRECT_URL` (the unpooled Neon endpoint)
+before `next build`, so production builds migrate Neon's `production` branch
+and preview builds migrate the separate preview branch. Migrations must stay
+backward compatible: the previous deployment keeps serving if a build fails
+after migrating.
 
-- pushes to `main` publish `ghcr.io/astatide1337/jobmark:main`;
-- pushes to `preview` publish `ghcr.io/astatide1337/jobmark:preview`;
-- Argo CD deploys the image only after its channel tag is promoted to the
-  immutable `tag@sha256:digest` form in GitOps;
-- the production namespace uses Neon’s `production` branch, while the preview
-  namespace uses Neon’s `dev` branch;
-- Prisma migrations run from the same image in an Argo pre-sync Job, using the
-  direct Neon endpoint and the namespace-local runtime Secret.
-
-The Kubernetes runtime Secrets are SOPS-encrypted in GitOps. Do not copy the
-Vercel environment file into the cluster: local Vercel pulls can contain stale
-Neon endpoint values, and preview must never point at the production branch.
+Runtime settings are Vercel environment variables, scoped separately for
+Production and Preview. Preview must never point at the production branch.
 
 ## MCP Integration
 
