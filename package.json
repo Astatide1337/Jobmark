@@ -108,6 +108,9 @@
     "sharp": "^0.35.5",
     "micromark-extension-math": {
       "katex": "0.18.2"
+    },
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "^11.0.8"
     }
   }
 }
