@@ -8,7 +8,8 @@ const { packages } = JSON.parse(readFileSync('package-lock.json', 'utf8')) as {
 it.each([
   ['cross-spawn', '7.0.0', '7.1.1'],
   ['minimatch', '7.0.0', '11.0.8'],
-])('keeps %s outside the vulnerable range from #75', (name, start, fixed) => {
+  ['vite', '0.0.0', '8.3.7'], // GHSA-p4f5-76q4-ffq7
+])('keeps %s outside the blocked version range', (name, start, fixed) => {
   const versions = new Intl.Collator('en', { numeric: true });
   for (const [path, { version }] of Object.entries(packages)) {
     if (!path.endsWith('/' + name)) continue;
