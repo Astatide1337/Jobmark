@@ -79,6 +79,9 @@ contacts, Focus sessions, and connections to external AI assistants.
 
 ## Verification and handoff
 
+Use [verify-jobmark](.agents/skills/verify-jobmark/SKILL.md) for before/after browser evidence.
+[FEATURES.md](FEATURES.md) maps UI labels and routes to repeatable checks.
+
 Use Node 22 and the lockfile. For normal application changes run:
 
 ```bash

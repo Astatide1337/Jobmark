@@ -104,6 +104,8 @@ test.describe('core CRUD smoke paths', () => {
 
     await expect(page.getByText('Note saved.', { exact: true })).toBeVisible();
     await expect(page.getByText(note, { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByText(note, { exact: true })).toBeVisible();
   });
 
   test('creates, edits, and archives a project', async ({ page }) => {
