@@ -56,6 +56,7 @@ export function ReportWizard({ projects, connectedMcpProviders }: ReportWizardPr
   // Custom date selection state
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
   const [reportContent, setReportContent] = useState('');
+  const [generationError, setGenerationError] = useState<string | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -68,7 +69,10 @@ export function ReportWizard({ projects, connectedMcpProviders }: ReportWizardPr
   }, []);
 
   const nextStep = () => setStep(step + 1);
-  const prevStep = () => setStep(step - 1);
+  const prevStep = () => {
+    setGenerationError(null);
+    setStep(step - 1);
+  };
 
   // New Validation Logic
   // When dateRange or config changes, we validate the count to ensure "Next" is only enabled when valid.
@@ -126,6 +130,7 @@ export function ReportWizard({ projects, connectedMcpProviders }: ReportWizardPr
   };
 
   const startGeneration = async () => {
+    setGenerationError(null);
     nextStep(); // Go to step 4
     setIsStreaming(true);
     setReportContent('');
@@ -147,10 +152,19 @@ export function ReportWizard({ projects, connectedMcpProviders }: ReportWizardPr
 
       const { output } = await streamReport(finalConfig);
 
+      if (output === null) {
+        setGenerationError(
+          'No notes match this selection. Go back to change the project or dates.'
+        );
+        setStep(3);
+        return;
+      }
       setReportContent(output);
-    } catch (error) {
-      console.error('Streaming error', error);
-      setReportContent('Could not create the draft. Try again.');
+    } catch {
+      setGenerationError(
+        'Could not create the draft. Try again or go back to change your selection.'
+      );
+      setStep(3);
     } finally {
       setIsStreaming(false);
     }
@@ -450,6 +464,12 @@ export function ReportWizard({ projects, connectedMcpProviders }: ReportWizardPr
               connectedMcpProviders={connectedMcpProviders}
               buildInstructions={buildInstructions}
             />
+
+            {generationError && (
+              <p role="alert" className="text-destructive text-sm">
+                {generationError}
+              </p>
+            )}
 
             <div className="mt-8 flex justify-between">
               <Button variant="ghost" onClick={prevStep}>
