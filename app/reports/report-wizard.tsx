@@ -85,8 +85,11 @@ export function ReportWizard({ projects, connectedMcpProviders }: ReportWizardPr
       debounce(async (currentConfig: ReportConfig, currentRange: DateRange | undefined) => {
         setIsValidating(true);
         try {
-          // Dates checks all accessible notes. Keep the project selection for the next step.
-          const tempConfig: ReportConfig = { ...currentConfig, projectId: undefined };
+          // Dates checks all accessible notes. Project and focus apply only to the draft.
+          const tempConfig: ReportConfig = {
+            dateRange: currentConfig.dateRange,
+            tone: currentConfig.tone,
+          };
           if (tempConfig.dateRange === 'custom') {
             // Wait until both dates are set
             if (!currentRange?.from || !currentRange?.to) {
