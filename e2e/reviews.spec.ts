@@ -83,6 +83,9 @@ test('keeps failed review generation out of drafts and saves an All projects rev
   const back = page.getByRole('button', { name: 'Back', exact: true });
   await back.press('Enter');
   await expect(projects).toHaveText(project);
+  // An overlong focus must survive Back without invalidating the next date check.
+  const focus = page.getByLabel('What should the draft mention? (optional)');
+  await focus.fill('x'.repeat(4001));
   await back.press('Enter');
   // The initial ready status can stay visible during the debounce.
   const validation = page.waitForResponse(response => {
@@ -97,9 +100,7 @@ test('keeps failed review generation out of drafts and saves an All projects rev
   await projects.click();
   await page.getByRole('option', { name: 'All projects' }).click();
   await expect(projects).toHaveText('All projects');
-  const focus = page.getByLabel('What should the draft mention? (optional)');
-  // Exceed the server's 4,000-character limit to exercise a thrown generation failure.
-  await focus.fill('x'.repeat(4001));
+  await expect(focus).toHaveValue('x'.repeat(4001));
   await generate();
   await expect(panel.getByRole('alert')).toContainText('Could not create the draft. Try again');
   await expect(panel.locator('textarea')).toHaveCount(0);
