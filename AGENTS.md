@@ -17,8 +17,8 @@ contacts, Focus sessions, and connections to external AI assistants.
 - Keep public copy accurate: say “note,” “project,” “review draft,” “conversation,” “focus session,”
   and “AI assistant.” Do not imply built-in chat, fabricated usage, or capabilities that do not
   exist in the current routes and UI.
-- Preview and production are GitOps/Argo CD deployments using immutable GHCR image digests. A local
-  build or an unpinned image tag is not deployment evidence.
+- Vercel deploys production from `main` and a preview for every other branch (see `README.md`). A
+  local build is not deployment evidence; check the deployment for the exact commit.
 
 ## Working rules
 
