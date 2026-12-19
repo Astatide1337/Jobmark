@@ -168,7 +168,7 @@ export async function streamReport(config: ReportConfig) {
     throw new Error('There are too many notes. Choose a shorter date range or one project.');
   }
   if (activities.length === 0) {
-    throw new Error('No notes for this period.');
+    return { output: null };
   }
 
   const content = buildReviewBrief({
