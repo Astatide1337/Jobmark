@@ -12,6 +12,7 @@
  */
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { auth, requireUserId } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { getLockedProjectIds, filterLockedReports } from '@/lib/project-lock';
@@ -296,6 +297,7 @@ export async function saveReportToHistory(content: string, config: ReportConfig)
     },
   });
 
+  revalidatePath('/reports');
   return { success: true };
 }
 

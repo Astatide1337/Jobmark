@@ -113,9 +113,15 @@ test('keeps failed review generation out of drafts and saves an All projects rev
   await expect(panel.locator('textarea')).toHaveValue(new RegExp(note));
   await save.click();
   await expect(page.getByRole('button', { name: 'Draft saved' })).toBeVisible();
+
+  const expectSavedDraft = async () => {
+    await history.click();
+    await expect(drafts).toHaveCount(initialCount + 1);
+    await drafts.first().click();
+    await expect(panel.getByText(note)).toBeVisible();
+  };
+
+  await expectSavedDraft();
   await page.reload();
-  await history.click();
-  await expect(drafts).toHaveCount(initialCount + 1);
-  await drafts.first().click();
-  await expect(panel.getByText(note)).toBeVisible();
+  await expectSavedDraft();
 });
