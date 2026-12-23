@@ -22,7 +22,7 @@ import { getActivityDisplayContent } from '@/lib/jobmark/activity-copy';
 
 const projectSchema = z
   .object({
-    name: z.string().min(1, 'Enter a project name.').max(50),
+    name: z.string().regex(/\S/, 'Enter a project name.').max(50),
     color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Choose a valid color.'),
     description: z.string().max(200).optional(),
   })
