@@ -108,24 +108,28 @@ test.describe('core CRUD smoke paths', () => {
     await expect(page.getByText(note, { exact: true })).toBeVisible();
   });
 
-  test('rejects a whitespace-only project name', async ({ page }) => {
-    await signInAsDemoUser(page);
-    await page.goto('/projects');
+  for (const [label, name] of Object.entries({ 'ASCII spaces': '   ', 'U+0085': '\u0085' })) {
+    test(`rejects a whitespace-only project name (${label})`, async ({ page }) => {
+      await signInAsDemoUser(page);
+      await page.goto('/projects');
 
-    const cards = page.getByRole('button', { name: /^More actions for/ });
-    const initialCount = await cards.count();
-    await page
-      .getByRole('button', { name: /New project|Create your first project/ })
-      .first()
-      .click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('Project name').fill('   ');
-    await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+      const cards = page.getByRole('button', { name: /^More actions for/ });
+      const initialCount = await cards.count();
+      await page
+        .getByRole('button', { name: /New project|Create your first project/ })
+        .first()
+        .click();
+      const dialog = page.getByRole('dialog');
+      const input = dialog.getByLabel('Project name');
+      await input.fill(name);
+      await expect(input).toHaveValue(name);
+      await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
 
-    await expect(dialog.getByText('Enter a project name.', { exact: true })).toBeVisible();
-    await page.reload();
-    await expect(cards).toHaveCount(initialCount);
-  });
+      await expect(dialog.getByText('Enter a project name.', { exact: true })).toBeVisible();
+      await page.reload();
+      await expect(cards).toHaveCount(initialCount);
+    });
+  }
 
   test('creates, edits, and archives a project', async ({ page }) => {
     await signInAsDemoUser(page);
