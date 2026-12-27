@@ -110,7 +110,7 @@ export function DashboardPreview() {
             </div>
           </header>
 
-          <div className="relative min-h-[472px] overflow-hidden sm:min-h-[512px] lg:min-h-[552px]">
+          <div className="grid min-h-[472px] overflow-hidden sm:min-h-[512px] lg:min-h-[552px]">
             <AnimatePresence mode="wait" initial={false}>
               <motion.main
                 key={activeView}
@@ -118,7 +118,7 @@ export function DashboardPreview() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={prefersReducedMotion ? undefined : { opacity: 0, y: -8 }}
                 transition={{ duration: prefersReducedMotion ? 0 : 0.24, ease: [0.16, 1, 0.3, 1] }}
-                className="absolute inset-0 p-4 sm:p-7"
+                className="min-w-0 p-4 sm:p-7"
               >
                 <PreviewPanel
                   view={activeView}
@@ -163,7 +163,7 @@ function CapturePanel({ prefersReducedMotion }: { prefersReducedMotion: boolean 
   const [saved, setSaved] = useState(false);
 
   return (
-    <div>
+    <div className="@container">
       <Heading title="Good morning.">Save a clear note while the work is still fresh.</Heading>
       <section className="border-border/60 bg-background/40 rounded-2xl border p-5 sm:p-6">
         <div className="mb-4 flex items-start justify-between gap-4">
@@ -196,7 +196,7 @@ function CapturePanel({ prefersReducedMotion }: { prefersReducedMotion: boolean 
           </motion.button>
         </div>
       </section>
-      <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+      <div className="mt-4 grid gap-2 sm:gap-3 @md:grid-cols-3">
         {[
           { label: 'Activities', value: '42', note: 'this month', icon: FileText },
           { label: 'Days with notes', value: '18', note: 'this month', icon: Flame },
@@ -204,13 +204,15 @@ function CapturePanel({ prefersReducedMotion }: { prefersReducedMotion: boolean 
         ].map(({ label, value, note, icon: Icon }) => (
           <div
             key={label}
-            className="border-border/50 bg-card/60 hover:border-primary/30 rounded-xl border p-3 transition-[border-color,transform] duration-300 hover:-translate-y-0.5 motion-reduce:transition-none sm:p-4"
+            className="border-border/50 bg-card/60 hover:border-primary/30 grid grid-cols-[1fr_auto] items-center gap-x-3 rounded-xl border p-3 transition-[border-color,transform] duration-300 hover:-translate-y-0.5 motion-reduce:transition-none sm:p-4 @md:block"
           >
             <div className="flex items-center justify-between gap-2">
               <p className="text-muted-foreground text-[10px] uppercase sm:text-xs">{label}</p>
               <Icon className="text-muted-foreground/70 h-3.5 w-3.5" />
             </div>
-            <p className="text-foreground mt-2 text-xl font-semibold sm:text-2xl">{value}</p>
+            <p className="text-foreground col-start-2 row-span-2 row-start-1 text-xl font-semibold sm:text-2xl @md:mt-2">
+              {value}
+            </p>
             <p className="text-muted-foreground mt-1 text-[10px] sm:text-xs">{note}</p>
           </div>
         ))}
