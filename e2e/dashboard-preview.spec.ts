@@ -8,14 +8,12 @@ for (const width of [390, 1280]) {
     const preview = page.locator('main main');
     await expect(preview.getByRole('button', { name: 'Save entry' })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    await preview
-      .getByText('18', { exact: true })
-      .evaluate(el =>
-        window.scrollBy({
-          top: el.getBoundingClientRect().top - innerHeight / 2,
-          behavior: 'instant',
-        })
-      );
+    await preview.getByText('18', { exact: true }).evaluate(el =>
+      window.scrollBy({
+        top: el.getBoundingClientRect().top - innerHeight / 2,
+        behavior: 'instant',
+      })
+    );
 
     for (const [label, value] of [
       ['Activities', '42'],
