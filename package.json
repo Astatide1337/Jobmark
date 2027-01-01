@@ -18,7 +18,7 @@
     "test:frontend": "node scripts/check-frontend-rules.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "verify": "npm run lint -- --max-warnings=0 && npm run typecheck && npm run test:frontend && npm run format:check",
+    "verify": "npm run lint -- --max-warnings=0 && npm run typecheck && npm run test:frontend && npm run format:check && npm test",
     "db:push": "node scripts/prisma.mjs db push",
     "db:migrate:dev": "node scripts/prisma.mjs migrate dev",
     "db:migrate:deploy": "node scripts/prisma.mjs migrate deploy",

@@ -87,7 +87,6 @@ Use Node 22 and the lockfile. For normal application changes run:
 ```bash
 npm ci
 npm run verify
-npm test
 npm run build
 ```
 
