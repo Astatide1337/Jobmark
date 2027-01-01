@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   integrity:
-    uses: Astatide1337/Skills/.github/workflows/test-integrity.yml@7c396cfef81816f180574081427aad7898d7bcaa
+    uses: Astatide1337/Skills/.github/workflows/test-integrity.yml@6c912688892ab64ef12739246c6967f986223df2
     with:
-      skills-ref: 7c396cfef81816f180574081427aad7898d7bcaa
+      skills-ref: 6c912688892ab64ef12739246c6967f986223df2
       approvers: Astatide1337
